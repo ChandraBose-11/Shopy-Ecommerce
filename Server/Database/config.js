@@ -2,16 +2,23 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 dotenv.config();
 
-const mongoDB_URL = process.env.MONGODB_URL;
+let connection = null;
 
-const connectDB = async () => {
-  try {
-    await mongoose.connect(mongoDB_URL);
-    console.log("MongoDB Connected successfully");
-  } catch (error) {
-    console.error("MongoDB connection error:", error);
-    process.exit(1); // Stop server if DB fails
+// Reuse one connection; retry on the next request if it fails
+const connectDB = () => {
+  if (!connection) {
+    const url = process.env.MONGODB_URL;
+    connection = (
+      url
+        ? mongoose.connect(url, { serverSelectionTimeoutMS: 8000 })
+        : Promise.reject(new Error("MONGODB_URL is not set"))
+    ).catch((error) => {
+      connection = null;
+      console.error("MongoDB connection error:", error);
+      throw error;
+    });
   }
+  return connection;
 };
 
 export default connectDB;

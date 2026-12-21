@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 
 import express from "express";
@@ -54,8 +53,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// MongoDB Connection
-connectDB();
+// Wait for MongoDB before handling API requests
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Backend Health Check
 app.get("/", (req, res) => {
